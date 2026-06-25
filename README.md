@@ -118,6 +118,35 @@ AI
 
 ---
 
+## Custom GPT + Vercel로 글쓰기
+
+Vercel 서버리스 API와 OpenAPI 스키마가 포함되어 있어 Custom GPT Actions에서 바로 호출할 수 있습니다.
+
+```bash
+npm install
+vercel
+```
+
+필수 환경변수:
+
+```bash
+OPENAI_API_KEY=sk-proj-...
+API_ACTION_TOKEN=<긴 랜덤 토큰>
+TISTORY_SESSION_BASE64=<data/session.json을 base64로 인코딩한 값>
+TISTORY_BLOG_NAME=<티스토리 블로그 서브도메인>
+```
+
+배포 후 Custom GPT Action에는 아래 스키마 URL을 가져오면 됩니다.
+
+```text
+https://<your-vercel-domain>/api/openapi
+```
+
+인증은 API Key / Bearer 방식으로 설정하고, 값은 `API_ACTION_TOKEN`과 동일하게 넣으세요.
+자세한 설정은 [CUSTOM_GPT_ACTIONS.md](CUSTOM_GPT_ACTIONS.md)를 참고하세요.
+
+---
+
 ## Claude Code로 글쓰기
 
 [Claude Code](https://claude.com/claude-code)에서 자연어로 명령할 수 있습니다.

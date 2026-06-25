@@ -6,12 +6,49 @@ const log = createLogger('tistory');
 let blogName = null;
 let blogInfo = null;
 
-const loadCookies = () => {
-  const session = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'session.json'), 'utf-8'));
-  return session.cookies
-    .filter(c => c.domain.includes('tistory'))
+const parseSessionJson = (raw) => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+const loadSessionFromEnv = () => {
+  if (process.env.TISTORY_COOKIE) {
+    return { cookieHeader: process.env.TISTORY_COOKIE };
+  }
+
+  const sessionJson =
+    parseSessionJson(process.env.TISTORY_SESSION_JSON) ||
+    parseSessionJson(
+      process.env.TISTORY_SESSION_BASE64
+        ? Buffer.from(process.env.TISTORY_SESSION_BASE64, 'base64').toString('utf-8')
+        : '',
+    );
+
+  return sessionJson;
+};
+
+const cookiesToHeader = (cookies = []) =>
+  cookies
+    .filter(c => c.domain?.includes('tistory') || c.domain?.includes('kakao'))
     .map(c => `${c.name}=${c.value}`)
     .join('; ');
+
+const loadCookies = () => {
+  const envSession = loadSessionFromEnv();
+  if (envSession?.cookieHeader) return envSession.cookieHeader;
+  if (Array.isArray(envSession?.cookies)) return cookiesToHeader(envSession.cookies);
+
+  const sessionPath = path.join(__dirname, '..', '..', 'data', 'session.json');
+  if (!fs.existsSync(sessionPath)) {
+    throw new Error('티스토리 세션이 없습니다. 로컬은 /login, Vercel은 TISTORY_SESSION_JSON 또는 TISTORY_COOKIE를 설정하세요.');
+  }
+
+  const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+  return cookiesToHeader(session.cookies);
 };
 
 const getBase = () => {
@@ -33,6 +70,12 @@ const getHeaders = () => ({
  */
 const initBlog = async () => {
   if (blogName) return blogName;
+
+  if (process.env.TISTORY_BLOG_NAME) {
+    blogName = process.env.TISTORY_BLOG_NAME;
+    blogInfo = { name: blogName, source: 'env' };
+    return blogName;
+  }
 
   const res = await fetch('https://www.tistory.com/legacy/member/blog/api/myBlogs', {
     headers: {
